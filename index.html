@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f0fdf4;
+            margin: 0;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px #0001;
+        }
+
+        h1 {
+            text-align: center;
+            color: #15803d;
+        }
+
+        .balance {
+            background: #dcfce7;
+            padding: 20px;
+            text-align: center;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .balance h2 {
+            margin: 10px 0;
+            color: #166534;
+        }
+
+        .form {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input, select, button {
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            background: #16a34a;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        li {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px;
+            margin-top: 10px;
+            background: #f3f4f6;
+            border-radius: 6px;
+        }
+
+        li span {
+            overflow-wrap: anywhere;
+        }
+
+        .income {
+            color: green;
+        }
+
+        .expense {
+            color: red;
+        }
+
+        .delete {
+            background: #dc2626;
+            padding: 6px 10px;
+        }
+
+        ul {
+            padding: 0;
+            list-style: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Expense Tracker</h1>
+
+        <div class="balance">
+            <p>Available Balance</p>
+            <h2 id="balance">₹0.00</h2>
+            <p id="summary">Income: ₹0 | Expenses: ₹0</p>
+        </div>
+
+        <div class="form">
+            <input id="description"
+                   type="text"
+                   placeholder="Description">
+
+            <input id="amount"
+                   type="number"
+                   placeholder="Amount">
+
+            <select id="type">
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+            </select>
+
+            <button onclick="addTransaction()">
+                Add Transaction
+            </button>
+        </div>
+
+        <h3>Transaction History</h3>
+        <ul id="transactions"></ul>
+    </div>
+
+    <script>
+        let transactions = JSON.parse(
+            localStorage.getItem("transactions")
+        ) || [];
+
+        function saveTransactions() {
+            localStorage.setItem(
+                "transactions",
+                JSON.stringify(transactions)
+            );
+        }
+
+        function addTransaction() {
+            const description =
+                document.getElementById("description").value.trim();
+
+            const amount =
+                Number(document.getElementById("amount").value);
+
+            const type =
+                document.getElementById("type").value;
+
+            if (description === "" || amount <= 0 ||
+                !Number.isFinite(amount)) {
+                alert("Enter a valid description and amount.");
+                return;
+            }
+
+            transactions.push({
+                description: description,
+                amount: amount,
+                type: type
+            });
+
+            document.getElementById("description").value = "";
+            document.getElementById("amount").value = "";
+
+            saveTransactions();
+            displayTransactions();
+        }
+
+        function deleteTransaction(index) {
+            transactions.splice(index, 1);
+            saveTransactions();
+            displayTransactions();
+        }
+
+        function displayTransactions() {
+            const list = document.getElementById("transactions");
+            list.innerHTML = "";
+
+            let income = 0;
+            let expenses = 0;
+
+            transactions.forEach(function(item, index) {
+                if (item.type === "income") {
+                    income += item.amount;
+                } else {
+                    expenses += item.amount;
+                }
+
+                const li = document.createElement("li");
+
+                const text = document.createElement("span");
+                text.textContent = item.description;
+
+                const amount = document.createElement("span");
+                amount.textContent =
+                    (item.type === "income" ? "+" : "-") +
+                    "₹" + item.amount.toFixed(2);
+
+                amount.className = item.type;
+
+                const deleteButton = document.createElement("button");
+                deleteButton.textContent = "X";
+                deleteButton.className = "delete";
+
+                deleteButton.addEventListener("click", function() {
+                    deleteTransaction(index);
+                });
+
+                li.appendChild(text);
+                li.appendChild(amount);
+                li.appendChild(deleteButton);
+
+                list.appendChild(li);
+            });
+
+            const balance = income - expenses;
+
+            document.getElementById("balance").textContent =
+                "₹" + balance.toFixed(2);
+
+            document.getElementById("summary").textContent =
+                "Income: ₹" + income.toFixed(2) +
+                " | Expenses: ₹" + expenses.toFixed(2);
+        }
+
+        displayTransactions();
+    </script>
+
+</body>
+</html>
